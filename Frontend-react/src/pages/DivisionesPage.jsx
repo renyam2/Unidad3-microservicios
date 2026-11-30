@@ -13,7 +13,7 @@ export default function DivisionesPage() {
   const [name, setName] = useState('')
   const [editId, setEditId] = useState(null)
   const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState(null) // { text, kind }
+  const [msg, setMsg] = useState(null) 
 
 
 function notifyHttp(status, text) {
