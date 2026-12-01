@@ -43,8 +43,16 @@ import org.springframework.security.oauth2.server.authorization.InMemoryOAuth2Au
 import org.springframework.security.oauth2.server.authorization.config.annotation.web.configurers.OAuth2AuthorizationServerConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.KeyFactory;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
+import java.security.PrivateKey;
+import java.security.PublicKey;
+import java.security.spec.PKCS8EncodedKeySpec;
+import java.security.spec.X509EncodedKeySpec;
+import java.util.Base64;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Duration;
@@ -72,14 +80,53 @@ public class AuthorizationServerConfig {
     private String redirectUri;
 
     /**
-     * Par RSA de 2048 bits en memoria, único para todo el servidor
-     * (firma de JWTs, endpoint /oauth2/jwks y decodificación).
+     * Par RSA de 2048 bits persistido en disco (env AUTH_RSA_KEY_FILE).
+     * Si el archivo existe, se carga; si no, se genera y se guarda.
+     * Esto garantiza que los JWT sigan siendo válidos tras reinicios.
      */
     @Bean
     public KeyPair rsaKeyPair() throws Exception {
+        String keyFile = System.getenv().getOrDefault("AUTH_RSA_KEY_FILE", "./data/rsa_keys.pem");
+        Path path = Path.of(keyFile);
+        if (Files.exists(path)) {
+            return loadKeyPair(path);
+        }
         KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
         generator.initialize(2048);
-        return generator.generateKeyPair();
+        KeyPair keyPair = generator.generateKeyPair();
+        saveKeyPair(path, keyPair);
+        return keyPair;
+    }
+
+    private static KeyPair loadKeyPair(Path path) throws Exception {
+        String pem = Files.readString(path);
+        String privateBlock = extractBlock(pem, "PRIVATE KEY");
+        String publicBlock = extractBlock(pem, "PUBLIC KEY");
+        KeyFactory factory = KeyFactory.getInstance("RSA");
+        PrivateKey privateKey = factory.generatePrivate(
+                new PKCS8EncodedKeySpec(Base64.getMimeDecoder().decode(privateBlock)));
+        PublicKey publicKey = factory.generatePublic(
+                new X509EncodedKeySpec(Base64.getMimeDecoder().decode(publicBlock)));
+        return new KeyPair(publicKey, privateKey);
+    }
+
+    private static void saveKeyPair(Path path, KeyPair keyPair) throws Exception {
+        if (path.getParent() != null) Files.createDirectories(path.getParent());
+        String privatePem = "-----BEGIN PRIVATE KEY-----\n"
+                + Base64.getMimeEncoder(76, "\n".getBytes()).encodeToString(keyPair.getPrivate().getEncoded())
+                + "\n-----END PRIVATE KEY-----\n";
+        String publicPem = "-----BEGIN PUBLIC KEY-----\n"
+                + Base64.getMimeEncoder(76, "\n".getBytes()).encodeToString(keyPair.getPublic().getEncoded())
+                + "\n-----END PUBLIC KEY-----\n";
+        Files.writeString(path, privatePem + publicPem);
+    }
+
+    private static String extractBlock(String pem, String type) {
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("-----BEGIN " + type + "-----([^-]+)-----END " + type + "-----")
+                .matcher(pem);
+        if (!m.find()) throw new IllegalArgumentException("Bloque " + type + " no encontrado");
+        return m.group(1).replaceAll("\\s", "");
     }
 
     /**
