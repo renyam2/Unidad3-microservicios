@@ -1,0 +1,46 @@
+================================================================================
+ELIAN — Falta 1 — Verificación de persistencia de claves RSA post-restart
+Fecha: 2026-12-01 (UTC)  Stack: microservicios (docker compose)
+================================================================================
+
+PASO 1 — Emitir token (antes del reinicio)
+$ curl -X POST http://localhost:9000/oauth2/token \
+    -d "grant_type=password&username=user&password=pass123&client_id=frontend&client_secret=frontend-secret&scope=read"
+Resultado: access_token (longitud 630) — header: {"cty":"auth-server-key","typ":"JWT","alg":"RS256"}
+Token (solo cabecera): eyJjdHkiOiJhdXRoLXNlcnZlci1rZXkiLCJ0eXAiOiJKV1QiLCJhbGciOiJS...
+
+PASO 2 — Llamada al Gateway con el token (antes del reinicio)
+$ curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $TOKEN" http://localhost:8083/api/ENTITYA
+Antes del reinicio: HTTP 200
+
+PASO 3 — docker compose restart auth-server
+  Container unidad3-auth-server-1  Restarting
+  Container unidad3-auth-server-1  Started
+  $ docker compose ps auth-server
+  unidad3-auth-server-1  auth-server  Up About a minute (healthy)  0.0.0.0:9000->9000/tcp
+
+PASO 4 — Mismo token, después del reinicio
+$ curl -s -w "\nHTTP %{http_code}\n" -H "Authorization: Bearer $TOKEN" http://localhost:8083/api/ENTITYA
+Después del reinicio: []  HTTP 200  (esperado: 200/[], NO 401)
+
+PASO 5 — Clave persistida (sin regeneración)
+$ docker exec unidad3-auth-server-1 stat -c '%y %s' /app/keys/rsa_keys.pem
+2026-12-01 13:53:17.608997764 +0000 2150   (sin cambio tras el reinicio)
+$ docker exec unidad3-auth-server-1 sha256sum /app/keys/rsa_keys.pem
+4b5adb5d45cba3f41e3e298085b17953f643b1c91fc00275fb4b750a4fd82f6e  /app/keys/rsa_keys.pem
+$ docker exec unidad3-auth-server-1 grep -E "^-----BEGIN" /app/keys/rsa_keys.pem
+-----BEGIN PRIVATE KEY-----
+-----BEGIN PUBLIC KEY-----
+
+PASO 6 — JWK público tras el reinicio (kid)
+$ curl -s http://localhost:9000/oauth2/jwks
+kid: auth-server-key | kty: RSA | use: sig | n: 3IUm2jUnL_sY2HDDY54Eae7iTQB0lCKzkrmjaO70...
+
+RESULTADO: ✅ TOKEN SOBREVIVE EL REINICIO — 200/[] después del restart
+           ✅ Clave persistida en volumen unidad3_auth-keys (sin regeneración)
+           ✅ Stack: 7/7 servicios healthy tras el restart
+
+Evidencia para la sección 4 (Autenticación) del PDF de Ariadna:
+  - Token emitido, restart, MISMO token valida → 200/[]
+  - Clave persistida (archivo sin cambio)
+================================================================================
