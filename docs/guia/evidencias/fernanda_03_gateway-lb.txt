@@ -1,0 +1,21 @@
+﻿EVIDENCIA 03 - GATEWAY Y DESCUBRIMIENTO DE SERVICIOS
+
+ENTITYA:
+GET http://localhost:8083/api/ENTITYA
+Con token: HTTP 200 OK
+Sin token: HTTP 401
+
+ENTITYB:
+GET http://localhost:8083/api/ENTITYB
+Con token: HTTP 200 OK
+Sin token: HTTP 401
+
+REGISTRO EN EUREKA:
+AUTH-SERVER: UP - Puerto 9000
+MS-A: UP - Puerto 8081
+MS-B: UP - Puerto 8082
+
+Conclusión:
+Se comprobó el descubrimiento de servicios mediante Eureka y el ruteo del Gateway hacia MS-A y MS-B. Se verificó que ambas rutas requieren autenticación JWT.
+
+Nota: Se comprobó una instancia de cada microservicio, no el balanceo entre múltiples réplicas.

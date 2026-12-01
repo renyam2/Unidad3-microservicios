@@ -1,0 +1,14 @@
+﻿EVIDENCIA 05 - CONFIGURACION DEL GATEWAY
+
+Archivo: Gateway/src/main/resources/application.yml
+
+Configuración de rutas:
+- AUTH-SERVER: lb://AUTH-SERVER, Path=/oauth2/**
+- MS-A: lb://MS-A, Path=/api/ENTITYA/**
+- MS-B: lb://MS-B, Path=/api/ENTITYB/**
+
+Puerto del Gateway: 8083
+Descubrimiento de servicios: Eureka
+CORS: http://localhost:5500
+
+La configuración completa se encuentra en Gateway/src/main/resources/application.yml.

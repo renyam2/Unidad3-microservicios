@@ -1,0 +1,19 @@
+﻿EVIDENCIA 04 - CORS
+
+Solicitud OPTIONS:
+http://localhost:8083/api/ENTITYA
+
+Origin: http://localhost:5500
+Access-Control-Request-Method: GET
+Access-Control-Request-Headers: authorization
+
+Resultado: HTTP 200
+
+Access-Control-Allow-Origin: http://localhost:5500
+Access-Control-Allow-Methods: GET,POST,PUT,DELETE,OPTIONS
+Access-Control-Allow-Headers: authorization
+Access-Control-Allow-Credentials: true
+Access-Control-Max-Age: 1800
+
+Conclusión:
+La prueba CORS fue exitosa.
