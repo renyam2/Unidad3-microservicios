@@ -9,6 +9,7 @@ import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
 import com.universidad.authserver.security.PasswordGrantAuthenticationConverter;
 import com.universidad.authserver.security.PasswordGrantAuthenticationProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -62,7 +63,13 @@ import java.util.Set;
 public class AuthorizationServerConfig {
 
     private static final String KEY_ID = "auth-server-key";
-    private static final String ISSUER = "http://localhost:9000";
+
+    // Issuer y redirect URI configurables por entorno (para contenedores y navegador).
+    @Value("${AUTH_ISSUER_URI:http://localhost:9000}")
+    private String issuer;
+
+    @Value("${AUTH_REDIRECT_URI:http://localhost:5500/callback}")
+    private String redirectUri;
 
     /**
      * Par RSA de 2048 bits en memoria, único para todo el servidor
@@ -200,7 +207,7 @@ public class AuthorizationServerConfig {
                 .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_POST)
                 .authorizationGrantType(AuthorizationGrantType.PASSWORD)
                 .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
-                .redirectUri("http://localhost:5500/callback")
+                .redirectUri(redirectUri)
                 .scope("read")
                 .tokenSettings(TokenSettings.builder()
                         .accessTokenTimeToLive(Duration.ofMinutes(30))
@@ -235,7 +242,7 @@ public class AuthorizationServerConfig {
                 authenticationManager,
                 passwordEncoder,
                 privateKey,
-                ISSUER,
+                issuer,
                 KEY_ID);
     }
 
@@ -256,7 +263,7 @@ public class AuthorizationServerConfig {
         http.apply(oauth2);
         oauth2.authorizationServerSettings(
                 AuthorizationServerSettings.builder()
-                        .issuer(ISSUER)
+                        .issuer(issuer)
                         .build());
         oauth2.tokenEndpoint(tokenEndpoint -> tokenEndpoint
                 .accessTokenRequestConverter(new PasswordGrantAuthenticationConverter())

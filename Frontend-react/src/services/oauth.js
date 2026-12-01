@@ -1,9 +1,10 @@
 // Flujo Authorization Code contra el AuthServer.
-export const AUTH_SERVER = 'http://localhost:9000'   // login (navegación del navegador)
-export const GATEWAY = 'http://localhost:8083'        // canje del code por el token
+// URLs configurables en build con VITE_* (defaults: desarrollo local).
+export const AUTH_SERVER = import.meta.env.VITE_AUTH_SERVER || 'http://localhost:9000' // login (navegación del navegador)
+export const GATEWAY = import.meta.env.VITE_GATEWAY || 'http://localhost:8083' // canje del code por el token
 export const CLIENT_ID = 'frontend'
 export const CLIENT_SECRET = 'frontend-secret'
-export const REDIRECT_URI = 'http://localhost:5500/callback' // debe estar registrado en el AuthServer
+export const REDIRECT_URI = import.meta.env.VITE_REDIRECT_URI || 'http://localhost:5500/callback' // debe estar registrado en el AuthServer
 export const SCOPE = 'read'
 export const TOKEN_KEY = 'u3_access_token'
 const STATE_KEY = 'u3_oauth_state'
